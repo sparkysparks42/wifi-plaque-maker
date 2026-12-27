@@ -1,5 +1,6 @@
 // ---------- Plaque geometry ----------
-// Front view: x right, y up. w = 0 is the readable face; the body runs back to w = -thickness.
+// Seen from above: x right, y up. The base runs from w = -T to 0 and the raised code and
+// lettering stand on it from w = 0 to d. Files are written with the base on the bed (z = w + T).
 const EPS = 0.01;
 let F = FONTS[0]; // the chosen lettering font; layout() sets it. Letter sizes below are in font units of 1/1000.
 const GAP = 45; // least space between neighboring letters, so they never touch in plastic
@@ -127,7 +128,7 @@ function solids(L, T, d) {
   const N = [L.edge, ...L.loops].map(p => { let a = 1e9, b = 1e9, c = -1e9, e = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); e = Math.max(e, y); } return { p, box: [a, b, c, e], a: Math.abs(area(p)), kids: [], in: [] }; });
   for (const s of N) for (const t of N) if (s !== t && t.a > s.a && s.box[0] >= t.box[0] && s.box[1] >= t.box[1] && s.box[2] <= t.box[2] && s.box[3] <= t.box[3] && inside(s.p[0], t.p)) s.in.push(t);
   for (const s of N) { s.depth = s.in.length; s.dark = s.depth % 2 === 1; const par = s.in.reduce((a, b) => !a || b.a < a.a ? b : a, null); if (par) par.kids.push(s); if ((area(s.p) > 0) !== (s.depth === 0 || s.dark)) s.p.reverse(); }
-  const body = () => { const V = [], F = [], M = new Map(); return { V, F, v: (q, w) => { const X = +(L.W - q[0]).toFixed(4), Y = +q[1].toFixed(4), Z = +(-w).toFixed(4), h = X + ' ' + Y + ' ' + Z; let i = M.get(h); if (i === undefined) { M.set(h, i = V.length); V.push([X, Y, Z]); } return i; } }; };
+  const body = () => { const V = [], F = [], M = new Map(); return { V, F, v: (q, w) => { const X = +q[0].toFixed(4), Y = +q[1].toFixed(4), Z = +(w + T).toFixed(4), h = X + ' ' + Y + ' ' + Z; let i = M.get(h); if (i === undefined) { M.set(h, i = V.length); V.push([X, Y, Z]); } return i; } }; };
   // earcut drops points that line up exactly, which would leave cracks, so it works on
   // positions nudged by under 0.0001 mm. The model itself uses the exact positions.
   const jig = () => (Math.random() - 0.5) * 1e-4;
@@ -142,10 +143,12 @@ function solids(L, T, d) {
   const wall = (B, p, lo, hi, flip) => p.forEach((q, i) => { let a = q, b = p[(i + 1) % p.length]; if (flip) [a, b] = [b, a]; const A = B.v(a, lo), C = B.v(b, lo), E = B.v(b, hi), G = B.v(a, hi); B.F.push([A, C, E], [A, E, G]); });
   const light = body(), dark = body();
   for (const s of N) {
-    if (s.dark) { cap(dark, s, 0, true); cap(dark, s, -d, false); cap(light, s, -d, true); } else cap(light, s, 0, true);
-    if (s.depth) { wall(dark, s.p, -d, 0); wall(light, s.p, -d, 0, true); }
+    if (s.dark) { cap(dark, s, d, true); cap(dark, s, 0, false); }
+    if (s.depth) wall(dark, s.p, 0, d);
   }
-  wall(light, N[0].p, -T, 0); if (L.hole) wall(light, L.hole, -T, 0); cap(light, N[0], -T, false, true);
+  // The base is one plain slab, so nothing small ever touches the bed
+  cap(light, N[0], 0, true, true); cap(light, N[0], -T, false, true);
+  wall(light, N[0].p, -T, 0); if (L.hole) wall(light, L.hole, -T, 0);
   for (const B of [light, dark]) { // every edge must be shared by exactly two faces
     const E = new Set(); for (const f of B.F) for (let i = 0; i < 3; i++) { const h = f[i] + '_' + f[(i + 1) % 3]; if (f[i] === f[(i + 1) % 3] || E.has(h)) throw Error('mesh'); E.add(h); }
     for (const h of E) if (!E.has(h.split('_').reverse().join('_'))) throw Error('mesh');
@@ -193,8 +196,8 @@ function check(o) {
   if (!o.open && !o.pass) return 'Enter the password.';
   if (!o.open && (o.pass.length < 8 || o.pass.length > 63)) return 'A WPA password has 8 to 63 characters. This one has ' + o.pass.length + '.';
   if (!(o.width >= 60 && o.width <= 200)) return 'Choose a width from 2.4 to 7.8 inches (60 to 200 mm).';
-  if (!(o.depth >= 0.2 && o.depth <= 2)) return 'Choose a color depth from 0.2 to 2 mm.';
-  if (!(o.thick >= o.depth + 0.6 && o.thick <= 20)) return 'The plaque must be at least 0.6 mm thicker than the color depth, and 20 mm at most.';
+  if (!(o.depth >= 0.2 && o.depth <= 2)) return 'Choose a raised height from 0.2 to 2 mm.';
+  if (!(o.thick >= 0.4 && o.thick <= 20)) return 'Choose a base thickness from 0.4 to 20 mm.';
   return '';
 }
 function notes(o, L) {
