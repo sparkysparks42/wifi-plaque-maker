@@ -31,6 +31,12 @@ If the colors are wrong, select each part and choose its extruder by hand. The p
 
 Scan the on-screen preview with your phone before printing. If a print is slow to scan, turn off the icon or make the plaque wider.
 
+## Print it with another printer
+
+- **Multi-color, in Bambu Studio, OrcaSlicer or PrusaSlicer:** download both STL files and import them together as one object with multiple parts. Give each part its own filament and print face down without supports.
+- **Another two-extruder printer in Cura:** follow the steps above with your own printer selected.
+- **Single color:** print only the light STL, flipped so the recessed code faces up, then fill the recesses with dark paint.
+
 ## How it works
 
 `index.html` is one self-contained page in plain JavaScript, HTML and CSS, with no server. It creates the QR code, outlines the dark areas, builds two watertight solids that fit together exactly, and writes the 3MF and STL files.
