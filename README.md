@@ -1,0 +1,46 @@
+# WiFi plaque maker
+
+Make a two-color, 3D-printable WiFi sign with a QR code. Guests scan it to join, or read the network name and password printed below it.
+
+**Open it: https://sparkysparks42.github.io/wifi-plaque-maker/**
+
+<p align="center"><img src="images/preview.png" alt="Sample plaque with a hanging hole, a QR code with a WiFi icon, and the network name and password" width="320"></p>
+
+Everything runs in your browser. Your network name and password are not saved or sent anywhere. You can also download `index.html` and use it offline.
+
+## What you can set
+
+- Network name, password and heading
+- Width in inches or millimeters, thickness and color depth
+- Ten open-source fonts
+- Hanging hole, border, WiFi icon, and whether the name and password are written out
+- Which extruder holds the dark filament
+
+The QR code always contains the network name and password, even when the written text is turned off. **Your exported files contain them too, so don't publish those.**
+
+## Print it with Ultimaker Cura
+
+It was designed for a two-nozzle Ultimaker S5 with 0.4 mm nozzles.
+
+1. Download the 3MF and open it in Cura. It holds two parts, each marked with its extruder.
+2. Leave it lying as it loads. The readable face prints down on the glass, so it comes out flat and smooth.
+3. Turn on the prime tower and turn off supports.
+4. Slice, then check in Preview that the code and letters on layer 1 are in the dark filament.
+
+If the colors are wrong, select each part and choose its extruder by hand. The page also exports the light and dark parts as separate STL files.
+
+Scan the on-screen preview with your phone before printing. If a print is slow to scan, turn off the icon or make the plaque wider.
+
+## How it works
+
+`index.html` is one self-contained page in plain JavaScript, HTML and CSS, with no server. It creates the QR code, outlines the dark areas, builds two watertight solids that fit together exactly, and writes the 3MF and STL files.
+
+## Changing it
+
+The editable parts are in `source/`. Edit `app.js` (logic) or `page.html` (layout and text), then run `python3 source/build.py` to rebuild `index.html`. Don't edit `index.html` directly, because the next build overwrites it.
+
+`source/test/` generates 20 plaques, then checks that they are watertight and that their QR codes decode. The setup steps are at the top of each file.
+
+## License
+
+The original code is [MIT](LICENSE). It includes qrcode-generator (MIT), earcut (ISC) and outlines from ten open-source fonts (SIL OFL 1.1 and Apache 2.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

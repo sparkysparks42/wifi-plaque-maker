@@ -1,0 +1,3 @@
+// QR encoder: qrcode-generator, Kazuhiko Arase, MIT. Triangulation: earcut, Mapbox, ISC.
+// Letter shapes: Atkinson Hyperlegible Mono, Inter, JetBrains Mono, Lato, Montserrat, Nunito, Open Sans,
+// Poppins and Roboto (SIL Open Font License 1.1), and Roboto Slab (Apache License 2.0).

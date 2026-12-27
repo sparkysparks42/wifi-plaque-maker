@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WiFi plaque maker</title>
+<meta name="description" content="Make a two-color, 3D-printable WiFi sign with a QR code. Runs entirely in your browser and exports 3MF and STL files for Ultimaker Cura.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1310);--ink:light-dark(#1d1411,#fbeee8);--soft:light-dark(#6a5750,#c9b1a7);--line:light-dark(#b9a69e,#6b544a);--pop:light-dark(#ff5b33,#a83414);--act:light-dark(#1d1411,#ff7a55);--onact:light-dark(#fff,#1b1310)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}h2{font-size:24px;line-height:1.15;margin:0 0 12px}p{margin:0 0 14px;max-width:62ch}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
+.stage{background:var(--pop);padding:28px 20px;display:grid;place-content:center;justify-items:center;gap:14px}
+.stage>div{position:sticky;top:28px;display:grid;justify-items:center;gap:12px}
+#plaque{width:min(100%,350px);max-height:82vh;filter:drop-shadow(0 14px 14px #0005)}
+.stage p{margin:0;color:light-dark(#1d1411,#fff);text-align:center;font-weight:600}
+.work{padding:clamp(24px,4vw,52px) max(20px,4vw)}
+form{display:grid;gap:16px;max-width:520px}
+label{font-weight:600;display:grid;gap:5px}label small{font-weight:400;color:var(--soft);font-size:14px}
+input:not([type=checkbox]),select{font:inherit;font-size:16px;height:46px;width:100%;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+select option{background:var(--bg)}
+input[type=color]{padding:5px}
+#network,#wifi-password{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400}.tick input{width:22px;height:22px;accent-color:var(--act)}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:0 14px}legend{font-weight:600;padding:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px}
+button{font:inherit;font-weight:600;min-height:48px;padding:8px 18px;border-radius:8px;border:1.5px solid var(--act);background:transparent;color:var(--act);cursor:pointer}
+button[type=submit]{background:var(--act);color:var(--onact);font-size:18px;min-height:54px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid light-dark(#1666d8,#8cc0ff);outline-offset:2px}
+#status{min-height:24px;margin:0;font-weight:600}#notes{margin:0;padding-left:20px}#notes:empty{display:none}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline;text-underline-offset:4px}
+details>div{display:grid;gap:14px;padding-top:6px}
+.cura{background:var(--pop);color:light-dark(#1d1411,#fff);padding:clamp(28px,4vw,52px) max(20px,4vw)}
+.cura>div{max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:28px 48px}
+ol{margin:0;padding-left:22px}li{margin-bottom:8px}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr)}.stage>div{position:static}#plaque{width:min(78vw,280px)}}
+</style>
+<main>
+<section class="stage" aria-label="Preview"><div>
+<svg id="plaque" viewBox="0 0 80 124" role="img" aria-label="Preview of the plaque front"><path id="slab" fill-rule="evenodd" fill="#ffffff"/><path id="ink" fill-rule="evenodd"/></svg>
+<p id="sample">Sample details shown. Don't scan yet.</p><p id="dims"></p></div></section>
+<section class="work">
+<h1>WiFi plaque maker</h1>
+<p>Type your details and download a two-color model for Cura. They are used only in this browser window and are not saved or sent to anyone.</p>
+<form id="form" autocomplete="off" novalidate>
+<label>Network name (SSID)<input id="network" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="32"></label>
+<label id="passrow">Password<input id="wifi-password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="63" data-1p-ignore data-lpignore="true"><small>Visible as you type so you can check it.</small></label>
+<label>Heading<input id="heading" value="Guest WiFi" maxlength="22"></label>
+<label>Font<select id="font"><option value="0">Atkinson Hyperlegible Mono (clearest)</option></select></label>
+<fieldset><legend>Include on the plaque</legend>
+<label class="tick"><input type="checkbox" id="show-ssid" checked>Show SSID</label>
+<label class="tick" id="passtick"><input type="checkbox" id="show-pass" checked>Show password</label>
+<label class="tick"><input type="checkbox" id="tab" checked>Hanging bump with hole</label>
+<label class="tick"><input type="checkbox" id="icon" checked>WiFi icon in the code</label>
+<label class="tick"><input type="checkbox" id="border" checked>Border</label></fieldset>
+<div class="two"><label>Plaque filament<input type="color" id="light" value="#ffffff"></label><label>Lettering filament<input type="color" id="dark" value="#161616"></label></div>
+<label>Dark filament is loaded in<select id="nozzle"><option value="1">Extruder 2 (right)</option><option value="0">Extruder 1 (left)</option></select></label>
+<div class="two"><label>Width, inches<input type="number" id="inches" value="3.15" min="2.5" max="7.75" step="0.25" inputmode="decimal"></label><label>Width, mm<input type="number" id="width" value="80" min="60" max="200" step="1" inputmode="decimal"></label></div>
+<details id="more"><summary>Thickness and network options</summary><div>
+<div class="two"><label>Thickness, mm<input type="number" id="thick" value="3" min="0.8" max="20" step="0.2"></label><label>Color depth, mm<input type="number" id="depth" value="0.6" min="0.2" max="2" step="0.1"></label></div>
+<label class="tick"><input type="checkbox" id="open">This network has no password</label>
+<label class="tick"><input type="checkbox" id="hidden">This network is hidden</label></div></details>
+<p id="status" role="status"></p><ul id="notes"></ul>
+<button type="submit" id="get3mf">Download 3MF for Cura</button>
+<div class="two"><button type="button" id="getlight">Light part, STL</button><button type="button" id="getdark">Dark part, STL</button></div>
+</form></section>
+</main>
+<section class="cura"><div>
+<div><h2>Print it from the 3MF</h2><ol><li>In Cura, select your Ultimaker S5 and set the materials in both extruders.</li><li>Open the 3MF. The two parts load together, each set to its own extruder.</li><li>Leave it lying as it loads. The readable side is face down on the glass. Tilt the view to look from underneath and it reads normally.</li><li>Turn on the prime tower, turn off supports, and slice.</li><li>In Preview, look at layer 1. The code and letters should be in the dark filament.</li></ol></div>
+<div><h2>If the colors are wrong</h2><p>Hold Ctrl (Cmd on a Mac) and click one part, then pick its extruder from the toolbar on the left.</p><p>With the STL files, open both, set an extruder for each, select both, then right-click and choose Merge Models.</p></div>
+<div><h2>Before you hang it</h2><p>Scan the preview with your phone before printing, and scan the finished plaque too. Matte filaments scan better than shiny ones.</p></div>
+</div></section>
+<footer style="padding:20px max(20px,4vw);font-size:15px">Made by <a style="color:inherit" href="https://sparkysparks42.github.io/">Mike Costa</a>. <a style="color:inherit" href="https://github.com/sparkysparks42/wifi-plaque-maker">Source and licenses on GitHub</a>.</footer>
+<script>
+/*LIBS*/
+</script>
+<script>{
+/*APP*/
+}</script>
+
+</body></html>
