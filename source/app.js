@@ -172,14 +172,17 @@ function zip(files) {
   const size = dir.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
   const all = [...parts, ...dir, new Uint8Array(e.buffer)], out = new Uint8Array(at + size + 22); let p = 0; for (const a of all) { out.set(a, p); p += a.length; } return out;
 }
-// Cura reads "cura:extruder_nr" (counted from 0) on each part and assigns that nozzle.
+// Cura reads "cura:" settings on each part: extruder_nr (counted from 0) assigns the nozzle.
+// Its Ultimaker profiles skip retraction on moves under 5 mm, which leaves strands between
+// the small raised shapes, so the dark part asks for retraction on short moves too.
+const DARK_SETTINGS = { retraction_min_travel: 0.8, retraction_combing_max_distance: 1 };
 function threeMF(S, darkExt, colors) {
-  const obj = (id, name, B, ext, pi) => `<object id="${id}" type="model" name="${name}" pid="1" pindex="${pi}"><metadatagroup><metadata name="cura:extruder_nr" type="xs:integer" preserve="true">${ext}</metadata></metadatagroup><mesh><vertices>${B.V.map(v => `<vertex x="${v[0]}" y="${v[1]}" z="${v[2]}"/>`).join('')}</vertices><triangles>${B.F.map(f => `<triangle v1="${f[0]}" v2="${f[1]}" v3="${f[2]}"/>`).join('')}</triangles></mesh></object>`;
+  const obj = (id, name, B, ext, pi, more = {}) => `<object id="${id}" type="model" name="${name}" pid="1" pindex="${pi}"><metadatagroup><metadata name="cura:extruder_nr" type="xs:integer" preserve="true">${ext}</metadata>${Object.entries(more).map(([key, v]) => `<metadata name="cura:${key}" type="xs:float" preserve="true">${v}</metadata>`).join('')}</metadatagroup><mesh><vertices>${B.V.map(v => `<vertex x="${v[0]}" y="${v[1]}" z="${v[2]}"/>`).join('')}</vertices><triangles>${B.F.map(f => `<triangle v1="${f[0]}" v2="${f[1]}" v3="${f[2]}"/>`).join('')}</triangles></mesh></object>`;
   const x = '<?xml version="1.0" encoding="UTF-8"?>\n';
   return zip([
     ['[Content_Types].xml', x + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'],
     ['_rels/.rels', x + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'],
-    ['3D/3dmodel.model', x + `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:cura="http://software.ultimaker.com/xml/cura/3mf/2015/10"><resources><basematerials id="1"><base name="Light" displaycolor="${colors[0]}"/><base name="Dark" displaycolor="${colors[1]}"/></basematerials>${obj(2, 'Plaque light', S.light, 1 - darkExt, 0)}${obj(3, 'Code and text dark', S.dark, darkExt, 1)}<object id="4" type="model" name="WiFi plaque"><components><component objectid="2"/><component objectid="3"/></components></object></resources><build><item objectid="4"/></build></model>`]
+    ['3D/3dmodel.model', x + `<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:cura="http://software.ultimaker.com/xml/cura/3mf/2015/10"><resources><basematerials id="1"><base name="Light" displaycolor="${colors[0]}"/><base name="Dark" displaycolor="${colors[1]}"/></basematerials>${obj(2, 'Plaque light', S.light, 1 - darkExt, 0)}${obj(3, 'Code and text dark', S.dark, darkExt, 1, DARK_SETTINGS)}<object id="4" type="model" name="WiFi plaque"><components><component objectid="2"/><component objectid="3"/></components></object></resources><build><item objectid="4"/></build></model>`]
   ]);
 }
 

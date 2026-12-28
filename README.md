@@ -29,6 +29,8 @@ It was designed for a two-nozzle Ultimaker S5 with 0.4 mm nozzles.
 
 If the colors are wrong, select each part and choose its extruder by hand. The page also exports the light and dark parts as separate STL files.
 
+The 3MF also sets two retraction settings on the dark part, to prevent fine strands between the raised shapes. If you use the STL files, set them for the dark extruder yourself: Retraction Minimum Travel 0.8 mm, and Max Comb Distance With No Retract 1 mm.
+
 Scan the on-screen preview with your phone before printing. If a print is slow to scan, turn off the icon or make the plaque wider.
 
 ## Print it with another printer
